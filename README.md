@@ -39,7 +39,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 The first check covers localization and telemetry using synthetic data. The optional decoder check exercises H.264 playback using the specified executable. The last command builds the portable Windows x64 app. Install FFmpeg separately for camera playback.
 
-A Git tag matching the version in `P2SMonitor.csproj` triggers the release workflow. The workflow runs the checks, creates the Windows ZIP with the application and .NET runtime license notices, and publishes it alongside its SHA-256 checksum. To build the same package locally, run `./scripts/New-Release.ps1 -Tag v0.2.4`, using the project’s current version.
+A Git tag matching the version in `P2SMonitor.csproj` triggers the release workflow. The workflow runs the checks, creates the Windows ZIP with the application and .NET runtime license notices, and publishes it alongside its SHA-256 checksum. To build the same package locally, run `./scripts/New-Release.ps1 -Tag v0.2.5`, using the project’s current version.
 
 ## Project layout
 

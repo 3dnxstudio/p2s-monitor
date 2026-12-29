@@ -38,7 +38,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 Le résultat est un exécutable autonome Windows x64 pour la démo et la télémétrie. La lecture vidéo utilise le décodeur installé sur le PC.
 
-Un tag Git correspondant à la version de `P2SMonitor.csproj` lance les tests, puis publie le ZIP Windows et son empreinte SHA-256. Le ZIP contient les notices de licence de l’application et du runtime .NET. Pour fabriquer le même paquet en local, lancer `./scripts/New-Release.ps1 -Tag v0.2.4` avec la version courante du projet.
+Un tag Git correspondant à la version de `P2SMonitor.csproj` lance les tests, puis publie le ZIP Windows et son empreinte SHA-256. Le ZIP contient les notices de licence de l’application et du runtime .NET. Pour fabriquer le même paquet en local, lancer `./scripts/New-Release.ps1 -Tag v0.2.5` avec la version courante du projet.
 
 ## Structure et vérifications
 
