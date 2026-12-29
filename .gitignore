@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.suo
+*.log
+.env
+.env.*
+printer.json
+ffmpeg.exe

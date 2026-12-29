@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="DemoMode" xml:space="preserve"><value>Demo mode</value></data>
+  <data name="LocalMode" xml:space="preserve"><value>Local P2S</value></data>
+  <data name="ConnectPrinter" xml:space="preserve"><value>Connect to P2S</value></data>
+  <data name="Connection" xml:space="preserve"><value>Connection</value></data>
+  <data name="XeneonView" xml:space="preserve"><value>Xeneon view</value></data>
+  <data name="Fullscreen" xml:space="preserve"><value>Full screen</value></data>
+  <data name="ExitFullscreen" xml:space="preserve"><value>Exit full screen</value></data>
+  <data name="Minimize" xml:space="preserve"><value>Minimize</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="DemoCamera" xml:space="preserve"><value>Simulated camera</value></data>
+  <data name="Camera" xml:space="preserve"><value>Camera</value></data>
+  <data name="LiveCamera" xml:space="preserve"><value>Live camera</value></data>
+  <data name="OpenStream" xml:space="preserve"><value>Open stream</value></data>
+  <data name="CloseStream" xml:space="preserve"><value>Close stream</value></data>
+  <data name="Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="CameraIdle" xml:space="preserve"><value>Open the stream to watch the print.</value></data>
+  <data name="CameraOpening" xml:space="preserve"><value>Opening the local camera…</value></data>
+  <data name="CameraStopped" xml:space="preserve"><value>Stream closed.</value></data>
+  <data name="CameraLiveviewUnavailable" xml:space="preserve"><value>On the printer, check Settings → LAN Only → LAN Only Liveview.</value></data>
+  <data name="CameraUnavailable" xml:space="preserve"><value>The local camera is unavailable.</value></data>
+  <data name="CameraDecoderMissing" xml:space="preserve"><value>FFmpeg is required. Put ffmpeg.exe next to P2S Monitor or add it to PATH.</value></data>
+  <data name="CameraDecoderTooSlow" xml:space="preserve"><value>The decoder cannot keep up with the video stream.</value></data>
+  <data name="CameraDecoderStartFailed" xml:space="preserve"><value>FFmpeg could not start.</value></data>
+  <data name="CameraDecoderInterrupted" xml:space="preserve"><value>The video decoder stopped playback.</value></data>
+  <data name="CameraDecodeFailed" xml:space="preserve"><value>FFmpeg could not read the video stream.</value></data>
+  <data name="CameraDecoderNoFrames" xml:space="preserve"><value>FFmpeg stopped producing frames.</value></data>
+  <data name="CameraUnauthorized" xml:space="preserve"><value>The camera rejected the access code.</value></data>
+  <data name="CameraUnreachable" xml:space="preserve"><value>The camera is unreachable on the local network.</value></data>
+  <data name="CameraTimedOut" xml:space="preserve"><value>The camera stopped sending frames.</value></data>
+  <data name="CameraClosed" xml:space="preserve"><value>The camera connection closed.</value></data>
+  <data name="CameraUnsupported" xml:space="preserve"><value>The camera offers neither H.264 nor H.265 video.</value></data>
+  <data name="CameraMalformed" xml:space="preserve"><value>Unexpected camera stream format.</value></data>
+  <data name="CameraCertificateRejected" xml:space="preserve"><value>The camera certificate could not be verified.</value></data>
+  <data name="Print" xml:space="preserve"><value>Print</value></data>
+  <data name="PrintProgress" xml:space="preserve"><value>Print progress</value></data>
+  <data name="Printing" xml:space="preserve"><value>Printing</value></data>
+  <data name="Preparing" xml:space="preserve"><value>Preparing</value></data>
+  <data name="Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Finished" xml:space="preserve"><value>Finished</value></data>
+  <data name="Failed" xml:space="preserve"><value>Error</value></data>
+  <data name="Idle" xml:space="preserve"><value>Idle</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="LastReport" xml:space="preserve"><value>Last report</value></data>
+  <data name="WaitingForPrinter" xml:space="preserve"><value>Waiting for the P2S</value></data>
+  <data name="Layer" xml:space="preserve"><value>Layer {0} / {1}</value></data>
+  <data name="FinishedAt" xml:space="preserve"><value>Finished at</value></data>
+  <data name="EstimatedEnd" xml:space="preserve"><value>Estimated finish</value></data>
+  <data name="EstimatedEndTomorrow" xml:space="preserve"><value>Estimated finish tomorrow</value></data>
+  <data name="TimeRemaining" xml:space="preserve"><value>Time remaining</value></data>
+  <data name="Nozzle" xml:space="preserve"><value>Nozzle</value></data>
+  <data name="Bed" xml:space="preserve"><value>Bed</value></data>
+  <data name="Chamber" xml:space="preserve"><value>Chamber</value></data>
+  <data name="TemperatureTarget" xml:space="preserve"><value>Target {0:0} °C</value></data>
+  <data name="Temperature" xml:space="preserve"><value>{0:0} °C</value></data>
+  <data name="TemperaturePrecise" xml:space="preserve"><value>{0:0.#} °C</value></data>
+  <data name="Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="NextAms" xml:space="preserve"><value>Next AMS</value></data>
+  <data name="Humidity" xml:space="preserve"><value>Humidity</value></data>
+  <data name="RelativeHumidity" xml:space="preserve"><value>{0}% RH</value></data>
+  <data name="HumidityLevel" xml:space="preserve"><value>Level {0}/5</value></data>
+  <data name="FilamentPerSpool" xml:space="preserve"><value>Filament remaining per spool</value></data>
+  <data name="Drying" xml:space="preserve"><value>Drying {0}</value></data>
+  <data name="ExternalSpool" xml:space="preserve"><value>External spool</value></data>
+  <data name="NoAmsData" xml:space="preserve"><value>AMS · no data</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="HoursMinutes" xml:space="preserve"><value>{0} h {1:00}</value></data>
+  <data name="Seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="Filament" xml:space="preserve"><value>Filament</value></data>
+  <data name="EmptySlot" xml:space="preserve"><value>Empty</value></data>
+  <data name="Slot" xml:space="preserve"><value>Slot {0}</value></data>
+  <data name="FilamentRemaining" xml:space="preserve"><value>{0} % filament remaining</value></data>
+  <data name="UnknownFilamentRemaining" xml:space="preserve"><value>Filament remaining unknown</value></data>
+  <data name="ActiveSpool" xml:space="preserve"><value>In use</value></data>
+  <data name="ConnectionDialogTitle" xml:space="preserve"><value>Connect to the P2S</value></data>
+  <data name="LocalIpAddress" xml:space="preserve"><value>Local IP address</value></data>
+  <data name="SerialNumber" xml:space="preserve"><value>Serial number</value></data>
+  <data name="AccessCode" xml:space="preserve"><value>Access code</value></data>
+  <data name="RememberCode" xml:space="preserve"><value>Remember the code for this Windows account</value></data>
+  <data name="ImportCodeHint" xml:space="preserve"><value>Leave this blank to reuse the saved code or read it from Bambu Studio, if available.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="InvalidAddress" xml:space="preserve"><value>Enter the P2S’s private IPv4 address.</value></data>
+  <data name="InvalidSerial" xml:space="preserve"><value>Enter the P2S serial number.</value></data>
+  <data name="InvalidAccessCode" xml:space="preserve"><value>Enter the eight-character code shown in the P2S network settings.</value></data>
+  <data name="DemoJob" xml:space="preserve"><value>Electronics enclosure</value></data>
+  <data name="DemoActivity" xml:space="preserve"><value>Offline simulation · {0}× speed</value></data>
+  <data name="StaleActivity" xml:space="preserve"><value>Stale data · last report {0}</value></data>
+  <data name="IncompleteProfile" xml:space="preserve"><value>The P2S profile is incomplete. Open Connection to set it up.</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Connecting to the P2S on the local network…</value></data>
+  <data name="WaitingForReport" xml:space="preserve"><value>P2S connected · waiting for the next report</value></data>
+  <data name="PrinterUnavailable" xml:space="preserve"><value>The P2S is unavailable.</value></data>
+  <data name="PrinterCertificate" xml:space="preserve"><value>The P2S certificate could not be verified.</value></data>
+  <data name="PrinterAuthentication" xml:space="preserve"><value>The P2S rejected the access code or subscription.</value></data>
+  <data name="PrinterReadInterrupted" xml:space="preserve"><value>The connection to the P2S was interrupted.</value></data>
+  <data name="Reconnecting" xml:space="preserve"><value>P2S connection lost · retrying in {0}</value></data>
+  <data name="LiveActivity" xml:space="preserve"><value>Live · {0}</value></data>
+  <data name="SilentSpeed" xml:space="preserve"><value>Silent</value></data>
+  <data name="StandardSpeed" xml:space="preserve"><value>Standard</value></data>
+  <data name="SportSpeed" xml:space="preserve"><value>Sport</value></data>
+  <data name="LudicrousSpeed" xml:space="preserve"><value>Ludicrous</value></data>
+  <data name="CoolingFan" xml:space="preserve"><value>Part cooling fan {0} %</value></data>
+  <data name="OneAlert" xml:space="preserve"><value>1 printer alert</value></data>
+  <data name="MultipleAlerts" xml:space="preserve"><value>{0} printer alerts</value></data>
+  <data name="PrintError" xml:space="preserve"><value>Error {0:X8}</value></data>
+</root>
