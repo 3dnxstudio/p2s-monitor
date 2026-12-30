@@ -1,5 +1,5 @@
 name: Windows release
-run-name: Windows release ${{ inputs.tag || github.ref_name }}
+run-name: Windows release ${{ inputs.tag || github.ref_name }} ${{ inputs.verify_only && '(verify)' || '' }}
 
 on:
   push:
@@ -10,6 +10,10 @@ on:
         description: Existing version tag such as v0.3.0
         required: true
         type: string
+      verify_only:
+        description: Verify the assets of a published release
+        type: boolean
+        default: false
       runner:
         description: GitHub-hosted Windows image
         type: choice
@@ -17,18 +21,20 @@ on:
         options:
           - windows-2022
           - windows-2025
+          - windows-2025-vs2026
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: release-${{ inputs.tag || github.ref_name }}-${{ inputs.verify_only && 'verify' || 'build' }}
 
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   package:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.verify_only }}
     runs-on: ${{ inputs.runner || 'windows-2022' }}
     steps:
       - name: Validate release tag
@@ -77,3 +83,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: ./scripts/Publish-Release.ps1 -Tag $env:RELEASE_TAG -ArchiveDirectory release
+
+  verify-published:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify the published ZIP and checksum
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./scripts/Publish-Release.ps1 -Tag $env:RELEASE_TAG -VerifyOnly

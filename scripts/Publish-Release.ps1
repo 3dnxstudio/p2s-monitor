@@ -1,11 +1,14 @@
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Publish')]
 param(
     [Parameter(Mandatory)]
     [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')]
     [string] $Tag,
 
-    [Parameter(Mandatory)]
+    [Parameter(Mandatory, ParameterSetName = 'Publish')]
     [string] $ArchiveDirectory,
+
+    [Parameter(Mandatory, ParameterSetName = 'Verify')]
+    [switch] $VerifyOnly,
 
     [string] $Repository = $env:GH_REPO
 )
@@ -18,11 +21,13 @@ if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
 }
 
 $archiveName = "P2S-Monitor-$Tag-win-x64.zip"
-$archive = Join-Path $ArchiveDirectory $archiveName
-$checksum = "$archive.sha256"
-$localDigest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-if ((Get-Content -Raw -LiteralPath $checksum).Trim() -cne "$localDigest  $archiveName") {
-    throw "Checksum mismatch for $archive."
+if (!$VerifyOnly) {
+    $archive = Join-Path $ArchiveDirectory $archiveName
+    $checksum = "$archive.sha256"
+    $localDigest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ((Get-Content -Raw -LiteralPath $checksum).Trim() -cne "$localDigest  $archiveName") {
+        throw "Checksum mismatch for $archive."
+    }
 }
 
 $filter = ".[] | select(.tag_name == `"$Tag`") | .id"
@@ -31,6 +36,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not check existing GitHub releases.' }
 if ($ids.Count -gt 1) { throw "More than one GitHub release found for $Tag." }
 
 if ($ids.Count -eq 0) {
+    if ($VerifyOnly) { throw "No GitHub release found for $Tag." }
     gh release create $Tag $archive $checksum --repo $Repository --verify-tag `
         --title "P2S Monitor $Tag" --generate-notes `
         --notes 'Extract the Windows x64 ZIP and run P2SMonitor.exe. Install FFmpeg separately for camera playback.'

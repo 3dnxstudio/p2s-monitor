@@ -49,7 +49,7 @@ The first check covers localization and telemetry using synthetic data. The opti
 
 A Git tag matching the version in `P2SMonitor.csproj` triggers the release workflow. The workflow runs the checks, creates the Windows ZIP with the application and .NET runtime license notices, and publishes it alongside its SHA-256 checksum. To build the same package locally, run `./scripts/New-Release.ps1 -Tag v0.3.0`, using the project’s current version.
 
-Run **Windows checks** manually to select a different Windows runner. Run **Windows release** manually with an existing tag to rebuild it. For published tags, the workflow verifies the existing ZIP’s SHA-256 against its published checksum.
+Run **Windows checks** manually to select a different Windows runner. Run **Windows release** manually with an existing tag to rebuild it. For a published tag, select **Verify the assets of a published release** to compare the ZIP’s SHA-256 against its published checksum on an Ubuntu runner.
 
 ## Project layout
 

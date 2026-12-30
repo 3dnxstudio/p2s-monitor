@@ -13,9 +13,10 @@ on:
         options:
           - windows-2022
           - windows-2025
+          - windows-2025-vs2026
 
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.ref }}-${{ inputs.runner || 'windows-2022' }}
   cancel-in-progress: true
 
 permissions:
