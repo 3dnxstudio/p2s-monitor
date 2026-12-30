@@ -28,6 +28,7 @@ permissions:
 
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}-${{ inputs.verify_only && 'verify' || 'build' }}
+  cancel-in-progress: ${{ inputs.verify_only == true }}
 
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
@@ -86,7 +87,7 @@ jobs:
 
   verify-published:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
