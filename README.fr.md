@@ -48,6 +48,8 @@ Le résultat est un exécutable autonome Windows x64 pour la démo et la télém
 
 Un tag Git correspondant à la version de `P2SMonitor.csproj` lance les tests, puis publie le ZIP Windows et son empreinte SHA-256. Le ZIP contient les notices de licence de l’application et du runtime .NET. Pour fabriquer le même paquet en local, lancer `./scripts/New-Release.ps1 -Tag v0.3.0` avec la version courante du projet.
 
+Le lancement manuel de **Windows checks** permet de choisir un autre exécuteur Windows. **Windows release** peut aussi être relancé avec un tag existant. Si la version est déjà publique, le workflow vérifie l’empreinte du ZIP à partir du fichier SHA-256 publié.
+
 ## Structure et vérifications
 
 - `Connection/` regroupe le profil local, la vérification TLS et l’abonnement MQTT.

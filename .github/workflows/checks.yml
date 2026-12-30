@@ -4,13 +4,26 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: GitHub-hosted Windows image
+        type: choice
+        default: windows-2022
+        options:
+          - windows-2022
+          - windows-2025
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   checks:
-    runs-on: windows-latest
+    runs-on: ${{ inputs.runner || 'windows-2022' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
