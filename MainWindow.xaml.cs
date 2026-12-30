@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using P2SMonitor.Camera;
 using P2SMonitor.Localization;
 using P2SMonitor.Telemetry;
 using Screen = System.Windows.Forms.Screen;
@@ -29,6 +30,7 @@ public partial class MainWindow : Window
             (ImageSource)FindResource("CameraRight"),
             (ImageSource)FindResource("CameraLeft")
         ];
+        PrintPanel.ActionRequested += async action => await SendActionAsync(action, ConfirmAction);
         timer.Tick += (_, _) => Tick();
         Loaded += Window_Loaded;
         Closed += (_, _) =>
@@ -36,6 +38,7 @@ public partial class MainWindow : Window
             timer.Stop();
             telemetryStop?.Cancel();
             cameraStop?.Cancel();
+            SetNotifications(false);
         };
         ShowDemo();
         timer.Start();
@@ -54,17 +57,40 @@ public partial class MainWindow : Window
             await ResumeMonitoringAsync(arguments);
     }
 
-    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateDashboardLayout(e.NewSize);
+
+    private void UpdateDashboardLayout(System.Windows.Size size)
     {
-        if (Dashboard is null || ActualHeight <= 0 || ActualWidth <= 0)
+        if (Dashboard is null || PrintPanel is null || size.Height <= 0 || size.Width <= 0)
             return;
 
-        double aspect = ActualWidth / ActualHeight;
+        double aspect = size.Width / size.Height;
         bool wide = aspect >= 2.45;
-        double height = wide ? 450 : Math.Max(465, 850 / aspect);
+        double height = Math.Max(535, 1000 / aspect);
         Dashboard.Width = height * aspect;
         Dashboard.Height = height;
-        CameraColumn.Width = new GridLength(wide ? 1.50 : 1.15, GridUnitType.Star);
+        PrintPanel.IsWide = wide;
+        if (wide)
+            SetWideCameraWidth(CameraPanel.ActualHeight);
+        else
+            CameraColumn.Width = new GridLength(1.05, GridUnitType.Star);
+    }
+
+    private void CameraPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.HeightChanged && PrintPanel is { IsWide: true })
+            SetWideCameraWidth(e.NewSize.Height);
+    }
+
+    private void SetWideCameraWidth(double panelHeight)
+    {
+        var padding = CameraPanel.Padding;
+        var border = CameraPanel.BorderThickness;
+        double videoHeight = panelHeight - padding.Top - padding.Bottom - border.Top - border.Bottom;
+        if (videoHeight <= 0) return;
+
+        double videoWidth = videoHeight * LiveCamera.Width / LiveCamera.Height;
+        CameraColumn.Width = new GridLength(videoWidth + padding.Left + padding.Right + border.Left + border.Right);
     }
 
     private static Screen? FindXeneon() => Screen.AllScreens.FirstOrDefault(display =>
@@ -83,6 +109,7 @@ public partial class MainWindow : Window
         demo.Restart();
         CameraButton.Visibility = Visibility.Collapsed;
         CameraNotice.Visibility = Visibility.Collapsed;
+        CameraLiveDot.Visibility = Visibility.Collapsed;
         CameraClock.Visibility = Visibility.Visible;
         CameraView.Stretch = Stretch.UniformToFill;
         RefreshLanguage();
@@ -104,6 +131,7 @@ public partial class MainWindow : Window
             PrintPanel.Render(lastSnapshot, stale: telemetryStale && lastSnapshot is not null);
             RefreshActivity();
             RefreshCameraText();
+            RefreshActionButtons();
         }
         else
         {
@@ -139,6 +167,7 @@ public partial class MainWindow : Window
                 telemetryStale = true;
                 PrintPanel.Render(snapshot, stale: true);
                 RefreshActivity();
+                RefreshActionButtons();
             }
             return;
         }
@@ -148,9 +177,13 @@ public partial class MainWindow : Window
     private void RenderDemo()
     {
         var (snapshot, remaining, frame) = demo.Sample();
-        PrintPanel.Render(snapshot with { Job = Text["DemoJob"] }, simulatedRemaining: remaining);
+        snapshot = snapshot with { Job = Text["DemoJob"] };
+        PrintPanel.Render(snapshot, simulatedRemaining: snapshot.State == PrintState.Canceled ? null : remaining);
+        demoJournal.Observe(snapshot);
+        RefreshActionButtons(snapshot);
         var source = demoFrames[frame];
         if (!ReferenceEquals(CameraView.ImageSource, source)) CameraView.ImageSource = source;
+        CameraView.Opacity = snapshot.LightOn == false ? 0.35 : 1;
         CameraTime.Text = snapshot.ReceivedAt.ToLocalTime().ToString("HH:mm:ss", Text.Culture);
         if (snapshot.State == PrintState.Finished) demo.Stop();
     }

@@ -58,6 +58,7 @@
   <data name="Bed" xml:space="preserve"><value>Plateau</value></data>
   <data name="Chamber" xml:space="preserve"><value>Enceinte</value></data>
   <data name="TemperatureTarget" xml:space="preserve"><value>Cible {0:0} °C</value></data>
+  <data name="TemperatureTargetShort" xml:space="preserve"><value>/ {0:0}°</value></data>
   <data name="Temperature" xml:space="preserve"><value>{0:0} °C</value></data>
   <data name="TemperaturePrecise" xml:space="preserve"><value>{0:0.#} °C</value></data>
   <data name="Percent" xml:space="preserve"><value>{0} %</value></data>
@@ -109,4 +110,43 @@
   <data name="OneAlert" xml:space="preserve"><value>1 alerte machine</value></data>
   <data name="MultipleAlerts" xml:space="preserve"><value>{0} alertes machine</value></data>
   <data name="PrintError" xml:space="preserve"><value>Erreur {0:X8}</value></data>
+  <data name="Canceled" xml:space="preserve"><value>Annulée</value></data>
+  <data name="PhaseLeveling" xml:space="preserve"><value>Nivellement du plateau</value></data>
+  <data name="PhaseHeatingBed" xml:space="preserve"><value>Chauffe du plateau</value></data>
+  <data name="PhaseChangingFilament" xml:space="preserve"><value>Changement de filament</value></data>
+  <data name="PhaseHeatingNozzle" xml:space="preserve"><value>Chauffe de la buse</value></data>
+  <data name="PhaseCalibratingFlow" xml:space="preserve"><value>Calibrage de l’extrusion</value></data>
+  <data name="PhaseCleaningNozzle" xml:space="preserve"><value>Nettoyage de la buse</value></data>
+  <data name="PhaseInspectingFirstLayer" xml:space="preserve"><value>Contrôle de la première couche</value></data>
+  <data name="PhaseFilamentRunout" xml:space="preserve"><value>Filament épuisé</value></data>
+  <data name="PhaseAmsDisconnected" xml:space="preserve"><value>AMS déconnecté</value></data>
+  <data name="PhaseFirstLayerIssue" xml:space="preserve"><value>Vérifier la première couche</value></data>
+  <data name="PhaseNozzleClog" xml:space="preserve"><value>Buse obstruée détectée</value></data>
+  <data name="AllowControl" xml:space="preserve"><value>Activer les commandes locales pour cette session</value></data>
+  <data name="AllowControlHint" xml:space="preserve"><value>Requiert les modes LAN uniquement et Développeur sur la P2S.</value></data>
+  <data name="PausePrint" xml:space="preserve"><value>Pause</value></data>
+  <data name="ResumePrint" xml:space="preserve"><value>Reprendre</value></data>
+  <data name="StopPrint" xml:space="preserve"><value>Annuler l’impression</value></data>
+  <data name="CurrentPrint" xml:space="preserve"><value>Impression en cours</value></data>
+  <data name="ConfirmPause" xml:space="preserve"><value>Mettre « {0} » en pause ?</value></data>
+  <data name="ConfirmResume" xml:space="preserve"><value>Reprendre « {0} » ?</value></data>
+  <data name="ConfirmStop" xml:space="preserve"><value>Annuler « {0} » ? L’impression en cours prendra fin.</value></data>
+  <data name="ConfirmLightOn" xml:space="preserve"><value>Allumer l’éclairage de l’enceinte ?</value></data>
+  <data name="ConfirmLightOff" xml:space="preserve"><value>Éteindre l’éclairage de l’enceinte ?</value></data>
+  <data name="LightOn" xml:space="preserve"><value>Allumer l’éclairage de l’enceinte</value></data>
+  <data name="LightOff" xml:space="preserve"><value>Éteindre l’éclairage de l’enceinte</value></data>
+  <data name="CommandPending" xml:space="preserve"><value>En attente de confirmation de la P2S</value></data>
+  <data name="CommandRejected" xml:space="preserve"><value>Commande refusée. Vérifie le mode Développeur sur la P2S.</value></data>
+  <data name="CommandUnconfirmed" xml:space="preserve"><value>Commande non confirmée. Vérifie l’état actuel de l’imprimante.</value></data>
+  <data name="CommandUnavailable" xml:space="preserve"><value>L’imprimante ou l’impression a changé d’état. Vérifie son état actuel.</value></data>
+  <data name="PrintHistory" xml:space="preserve"><value>Événements</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>Aucun événement d’impression enregistré.</value></data>
+  <data name="EnableNotifications" xml:space="preserve"><value>Notifications Windows pour cette session</value></data>
+  <data name="EventStarted" xml:space="preserve"><value>Début d’impression</value></data>
+  <data name="EventPaused" xml:space="preserve"><value>Impression en pause</value></data>
+  <data name="EventResumed" xml:space="preserve"><value>Impression reprise</value></data>
+  <data name="EventFinished" xml:space="preserve"><value>Impression terminée</value></data>
+  <data name="EventInterrupted" xml:space="preserve"><value>Impression interrompue</value></data>
+  <data name="EventCanceled" xml:space="preserve"><value>Impression annulée</value></data>
+  <data name="EventAttention" xml:space="preserve"><value>Intervention requise</value></data>
 </root>

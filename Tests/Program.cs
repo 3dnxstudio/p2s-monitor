@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Resources;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Channels;
 using BambuBar.Core.Camera;
 using P2SMonitor.Camera;
@@ -13,6 +14,8 @@ using P2SMonitor.Telemetry;
 CheckLocalization();
 CheckReports();
 Console.WriteLine("OK: telemetry, partial updates, estimated finish, temperatures, and AMS.");
+CheckPrintEvents();
+await CheckCommandsAsync();
 
 if (args is ["--decoder", var executable])
 {
@@ -113,6 +116,101 @@ static void CheckReports()
 static PrinterSnapshot Apply(PrinterReport report, DateTimeOffset now, string json) =>
     report.Apply(Encoding.UTF8.GetBytes(json), now) ?? throw new Exception("The report was ignored.");
 
+static void CheckPrintEvents()
+{
+    var report = new PrinterReport();
+    var journal = new PrintJournal();
+    var time = DateTimeOffset.UtcNow;
+    journal.Observe(Apply(report, time, """{"print":{"gcode_state":"IDLE","msg":0}}"""));
+    var heating = Apply(report, time.AddSeconds(1),
+        """{"print":{"gcode_state":"PREPARE","task_id":"1","subtask_name":"test.3mf","stg_cur":2,"lights_report":[{"node":"chamber_light","mode":"off"}]}}""");
+    Require(heating is { Phase: PrintPhase.HeatingBed, LightOn: false, RunId: not null } &&
+        journal.Observe(heating)?.Kind == PrintEventKind.Started, "observed start and phase");
+    var printing = Apply(report, time.AddSeconds(2),
+        """{"print":{"gcode_state":"RUNNING","stg_cur":0,"lights_report":[{"node":"chamber_light2","mode":"on"}]}}""");
+    Require(printing.RunId == heating.RunId && printing.LightOn == false && journal.Observe(printing) is null,
+        "light delta and prep-to-print transition");
+    var paused = Apply(report, time.AddSeconds(3), """{"print":{"gcode_state":"PAUSE","stg_cur":6}}""");
+    Require(paused is { Phase: PrintPhase.FilamentRunout, NeedsAttention: true } &&
+        journal.Observe(paused)?.Kind == PrintEventKind.Paused &&
+        !PrinterCommands.CanApply(PrinterAction.Resume, paused), "filament intervention while paused");
+    Require(journal.Observe(paused) is null, "duplicate reports do not repeat events");
+    var resumed = Apply(report, time.AddSeconds(4), """{"print":{"gcode_state":"RUNNING","stg_cur":0}}""");
+    Require(journal.Observe(resumed)?.Kind == PrintEventKind.Resumed, "observed resume");
+    var finished = Apply(report, time.AddSeconds(5), """{"print":{"gcode_state":"FINISH","msg":0}}""");
+    Require(journal.Observe(finished) is { Kind: PrintEventKind.Finished, Job: "test" }, "observed finish keeps job name");
+    journal.StartObservation();
+    Require(journal.Observe(finished) is null && journal.LatestFirst.Count() == 4, "reconnect does not repeat finish");
+
+    var next = Apply(report, time.AddSeconds(6),
+        """{"print":{"gcode_state":"RUNNING","task_id":"2","subtask_name":"test.3mf"}}""");
+    Require(next.RunId.HasValue && next.RunId != finished.RunId, "different run with same filename");
+    Console.WriteLine("OK: phase and light telemetry, print identity, and event history.");
+}
+
+static async Task CheckCommandsAsync()
+{
+    Require(new PrinterSettings(System.Net.IPAddress.Loopback, "22E0000000000", "testcode").AllowControl,
+        "local controls enabled on automatic connection");
+    var sent = new List<string>();
+    var controls = new PrinterCommands((message, _) =>
+    {
+        sent.Add(message);
+        return Task.FromResult(true);
+    });
+    var printing = new PrinterSnapshot
+    {
+        RunId = Guid.NewGuid(), Job = "test plate", State = PrintState.Printing, ReceivedAt = DateTimeOffset.UtcNow, LightOn = false
+    };
+    Require(await controls.SendAsync(PrinterAction.Pause, printing, default) == CommandResult.Unavailable &&
+        sent.Count == 0, "no command before a report");
+    controls.Observe(printing with { ReceivedAt = printing.ReceivedAt.AddMinutes(-1) });
+    Require(await controls.SendAsync(PrinterAction.Pause, printing, default) == CommandResult.Unavailable &&
+        sent.Count == 0, "stale report blocks commands");
+    controls.Observe(printing);
+    Require(await controls.SendAsync(PrinterAction.Stop, printing with { RunId = Guid.NewGuid() }, default)
+        == CommandResult.Unavailable && sent.Count == 0, "confirmation for a different job blocks cancel");
+
+    var pause = controls.SendAsync(PrinterAction.Pause, printing, default);
+    using var payload = JsonDocument.Parse(sent.Single());
+    var print = payload.RootElement.GetProperty("print");
+    Require(print.GetProperty("command").GetString() == "pause", "pause request");
+    string sequence = print.GetProperty("sequence_id").GetString()!;
+    controls.ObserveReply(Encoding.UTF8.GetBytes($$"""{"print":{"command":"pause","sequence_id":"{{sequence}}","result":"success"} }"""));
+    Require(!pause.IsCompleted && await controls.SendAsync(PrinterAction.LightOn, printing, default)
+        == CommandResult.Unavailable && sent.Count == 1, "acknowledgement alone is insufficient and requests cannot overlap");
+    var paused = printing with { State = PrintState.Paused };
+    controls.Observe(paused);
+    Require(await pause == CommandResult.Confirmed, "pause confirmed by state");
+
+    var resume = controls.SendAsync(PrinterAction.Resume, paused, default);
+    using var resumePayload = JsonDocument.Parse(sent[^1]);
+    var resumeSequence = resumePayload.RootElement.GetProperty("print").GetProperty("sequence_id").GetString();
+    controls.ObserveReply(Encoding.UTF8.GetBytes($$"""{"print":{"command":"resume","sequence_id":"{{resumeSequence}}","result":"fail"} }"""));
+    Require(await resume == CommandResult.Rejected, "explicit printer rejection");
+
+    var light = controls.SendAsync(PrinterAction.LightOn, paused, default);
+    using var lightPayload = JsonDocument.Parse(sent[^1]);
+    Require(lightPayload.RootElement.GetProperty("system").GetProperty("led_mode").GetString() == "on",
+        "explicit light setting");
+    controls.Observe(paused with { LightOn = true });
+    Require(await light == CommandResult.Confirmed, "light confirmed by telemetry");
+
+    using var abort = new CancellationTokenSource();
+    var cancel = controls.SendAsync(PrinterAction.Stop, paused, abort.Token);
+    using var stopPayload = JsonDocument.Parse(sent[^1]);
+    Require(stopPayload.RootElement.GetProperty("print").GetProperty("command").GetString() == "stop", "cancel request");
+    abort.Cancel();
+    Require(await cancel == CommandResult.Unconfirmed, "canceled wait leaves printer state unconfirmed");
+    var resumeOnDisconnect = controls.SendAsync(PrinterAction.Resume, paused, default);
+    controls.Disconnect();
+    Require(await resumeOnDisconnect == CommandResult.Unconfirmed &&
+        await controls.SendAsync(PrinterAction.Resume, paused, default) == CommandResult.Unavailable,
+        "disconnect releases a pending command and blocks resends");
+    Require(sent.Count == 5, "no implicit retry of a command");
+    Console.WriteLine("OK: local control payloads, fresh job checks, telemetry confirmations, and single-send behavior.");
+}
+
 static async Task CheckDecoderAsync(string executable)
 {
     var info = new ProcessStartInfo(Path.GetFullPath(executable))
@@ -172,7 +270,7 @@ static async Task CheckPrinterAsync(string address)
     if (serial is null || code is null || !PrinterSettings.TryParseAddress(address, out var ip))
         throw new Exception("A local IP address and a Bambu Studio P2S profile are required.");
 
-    var settings = new PrinterSettings(ip!, serial, code);
+    var settings = new PrinterSettings(ip!, serial, code, allowControl: false);
     using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(18));
     var result = new TaskCompletionSource<PrinterSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
     var reader = new PrinterMonitor(settings).WatchAsync(update =>

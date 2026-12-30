@@ -5,7 +5,12 @@ using System.Text.RegularExpressions;
 
 namespace P2SMonitor.Telemetry;
 
-internal enum PrintState { Unknown, Idle, Preparing, Printing, Paused, Finished, Failed }
+internal enum PrintState { Unknown, Idle, Preparing, Printing, Paused, Finished, Failed, Canceled }
+internal enum PrintPhase
+{
+    Leveling, HeatingBed, ChangingFilament, HeatingNozzle, CalibratingFlow, CleaningNozzle,
+    InspectingFirstLayer, FilamentRunout, AmsDisconnected, FirstLayerIssue, NozzleClog
+}
 
 internal sealed record Temperature(double Current, double? Target = null);
 
@@ -20,6 +25,8 @@ internal sealed record PrinterSnapshot
     public required DateTimeOffset ReceivedAt { get; init; }
     public PrintState State { get; init; }
     public string? Job { get; init; }
+    public Guid? RunId { get; init; }
+    public PrintPhase? Phase { get; init; }
     public int? Progress { get; init; }
     public int? RemainingMinutes { get; init; }
     public DateTimeOffset? EstimatedEnd { get; init; }
@@ -34,8 +41,13 @@ internal sealed record PrinterSnapshot
     public uint? PrintError { get; init; }
     public int AlertCount { get; init; }
     public bool? CameraAvailable { get; init; }
+    public bool? LightOn { get; init; }
     public IReadOnlyList<AmsUnit> Ams { get; init; } = [];
     public Spool? ExternalSpool { get; init; }
+
+    public bool IsActive => State is PrintState.Preparing or PrintState.Printing or PrintState.Paused;
+    public bool NeedsAttention => PrintError.HasValue || Phase is PrintPhase.FilamentRunout
+        or PrintPhase.AmsDisconnected or PrintPhase.FirstLayerIssue or PrintPhase.NozzleClog;
 }
 
 internal sealed class PrinterReport
@@ -51,16 +63,17 @@ internal sealed class PrinterReport
                 || Text(print, "command") is not (null or "push_status"))
                 return null;
 
-            var oldId = Text(report, "subtask_id");
-            var newId = Text(print, "subtask_id");
-            bool newJob = oldId is not null && newId is { Length: > 0 } && newId != "0" && oldId != newId;
+            bool newJob = Changed("subtask_id") || Changed("task_id") || Changed("subtask_name");
+            bool Changed(string key) => Text(report, key) is { Length: > 0 } oldValue
+                && Text(print, key) is { Length: > 0 } newValue && newValue != "0" && oldValue != newValue;
+
             if (Number(print, "msg") == 0 && Text(print, "gcode_state") is not null)
                 report = (JsonObject)print.DeepClone();
             else
             {
                 if (newJob)
                     foreach (string key in new[] { "mc_percent", "mc_remaining_time", "layer_num", "total_layer_num",
-                                 "subtask_name", "gcode_file", "print_error", "hms" })
+                                 "subtask_name", "gcode_file", "print_error", "hms", "stg_cur" })
                         report.Remove(key);
                 Merge(report, print);
             }
@@ -80,15 +93,16 @@ internal sealed class PrinterReport
     {
         foreach (var (key, value) in patch)
         {
+            string identity = key == "lights_report" ? "node" : "id";
             if (target[key] is JsonObject destination && value is JsonObject source)
                 Merge(destination, source);
             else if (target[key] is JsonArray prior && value is JsonArray { Count: > 0 } incoming
-                     && incoming.All(item => Text(item as JsonObject, "id") is not null))
+                     && incoming.All(item => Text(item as JsonObject, identity) is not null))
             {
                 foreach (var entry in incoming.OfType<JsonObject>())
                 {
-                    string? id = Text(entry, "id");
-                    var match = prior.OfType<JsonObject>().FirstOrDefault(item => Text(item, "id") == id);
+                    string? id = Text(entry, identity);
+                    var match = prior.OfType<JsonObject>().FirstOrDefault(item => Text(item, identity) == id);
                     if (match is null) prior.Add(entry.DeepClone());
                     else Merge(match, entry);
                 }
@@ -107,10 +121,14 @@ internal sealed class PrinterReport
             "PREPARE" or "PREPARING" or "SLICING" => PrintState.Preparing,
             "FINISH" or "FINISHED" => PrintState.Finished,
             "FAILED" or "ERROR" => PrintState.Failed,
+            "CANCELED" or "CANCELLED" => PrintState.Canceled,
             "IDLE" => PrintState.Idle,
             _ => PrintState.Unknown
         };
         var active = state is PrintState.Printing or PrintState.Preparing or PrintState.Paused;
+        var run = active && (prior?.IsActive != true
+            || state == PrintState.Preparing && prior.State != PrintState.Preparing)
+            ? Guid.NewGuid() : prior?.RunId;
         int? remaining = active ? Bounded(print, "mc_remaining_time", 0, 100000) : null;
         DateTimeOffset? finish = null;
         if (state is PrintState.Printing or PrintState.Preparing && remaining is { } minutes)
@@ -134,12 +152,15 @@ internal sealed class PrinterReport
         string? wifi = Text(print, "wifi_signal");
         string? rtsp = Text(Object(print, "ipcam"), "rtsp_url");
         uint? error = uint.TryParse(Text(print, "print_error"), out var errorCode) && errorCode > 0 ? errorCode : null;
+        var light = Array(print, "lights_report").FirstOrDefault(item => Text(item, "node") == "chamber_light");
 
         return new PrinterSnapshot
         {
             ReceivedAt = time,
             State = state,
             Job = JobName(Text(print, "subtask_name") ?? Text(print, "gcode_file")),
+            RunId = run,
+            Phase = active ? ReadPhase(Number(print, "stg_cur"), state) : null,
             Progress = state == PrintState.Idle ? null : Bounded(print, "mc_percent", 0, 100),
             RemainingMinutes = remaining,
             EstimatedEnd = finish,
@@ -156,10 +177,27 @@ internal sealed class PrinterReport
             PrintError = error,
             AlertCount = (print["hms"] as JsonArray)?.Count ?? 0,
             CameraAvailable = rtsp is null ? null : rtsp.StartsWith("rtsps://", StringComparison.OrdinalIgnoreCase),
+            LightOn = Text(light, "mode") switch { "on" => true, "off" => false, _ => null },
             Ams = ReadAms(ams, active ? selected : (null, null)),
             ExternalSpool = external is null ? null : ReadSpool(external, 0, null, externalActive, external: true)
         };
     }
+
+    private static PrintPhase? ReadPhase(int? stage, PrintState state) => (stage, state) switch
+    {
+        (1, not PrintState.Paused) => PrintPhase.Leveling,
+        (2, not PrintState.Paused) => PrintPhase.HeatingBed,
+        (4 or 22 or 24, not PrintState.Paused) => PrintPhase.ChangingFilament,
+        (7, not PrintState.Paused) => PrintPhase.HeatingNozzle,
+        (8 or 19, not PrintState.Paused) => PrintPhase.CalibratingFlow,
+        (10, not PrintState.Paused) => PrintPhase.InspectingFirstLayer,
+        (14, not PrintState.Paused) => PrintPhase.CleaningNozzle,
+        (6, PrintState.Paused) => PrintPhase.FilamentRunout,
+        (26, PrintState.Paused) => PrintPhase.AmsDisconnected,
+        (34, PrintState.Paused) => PrintPhase.FirstLayerIssue,
+        (35, PrintState.Paused) => PrintPhase.NozzleClog,
+        _ => null
+    };
 
     private static List<AmsUnit> ReadAms(JsonObject? ams, (int? Unit, int? Slot) selected)
     {

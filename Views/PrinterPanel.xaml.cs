@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using P2SMonitor.Connection;
 using P2SMonitor.Localization;
 using P2SMonitor.Telemetry;
 
@@ -8,19 +9,21 @@ namespace P2SMonitor.Views;
 
 public partial class PrinterPanel : UserControl
 {
-    private static readonly Brush Green = FrozenBrush("#A1E3B5");
-    private static readonly Brush Amber = FrozenBrush("#FFB689");
-    private static readonly Brush Red = FrozenBrush("#FF9793");
-    private static readonly Brush Muted = FrozenBrush("#B0B5BF");
-    private static readonly Brush White = FrozenBrush("#F6F4F2");
-    private static readonly Brush Stock = FrozenBrush("#77B7CA");
-    private static readonly Brush SlotBorder = FrozenBrush("#353D48");
-    private static readonly Brush EmptySlot = FrozenBrush("#252B34");
+    public static readonly DependencyProperty IsWideProperty = DependencyProperty.Register(
+        nameof(IsWide), typeof(bool), typeof(PrinterPanel), new PropertyMetadata(false));
+
+    public bool IsWide
+    {
+        get => (bool)GetValue(IsWideProperty);
+        set => SetValue(IsWideProperty, value);
+    }
+
     private static Localizer Text => Localizer.Current;
     private PrinterSnapshot? current;
     private int selectedAms;
     private IReadOnlyList<Spool> displayedSpools = [];
     private string? displayedLanguage;
+    internal event Action<PrinterAction>? ActionRequested;
 
     public PrinterPanel()
     {
@@ -28,22 +31,26 @@ public partial class PrinterPanel : UserControl
         Render(null);
     }
 
+    private Brush ThemeBrush(string key) => (Brush)FindResource(key);
+
     internal void Render(PrinterSnapshot? data, bool stale = false, TimeSpan? simulatedRemaining = null)
     {
         current = data;
         var state = data?.State ?? PrintState.Unknown;
         var (label, emphasis) = state switch
         {
-            PrintState.Printing => ("Printing", Green),
-            PrintState.Preparing => ("Preparing", Amber),
-            PrintState.Paused => ("Paused", Amber),
-            PrintState.Finished => ("Finished", Green),
-            PrintState.Failed => ("Failed", Red),
-            PrintState.Idle => ("Idle", Muted),
-            _ => ("Waiting", Muted)
+            PrintState.Printing => ("Printing", "Accent"),
+            PrintState.Preparing => ("Preparing", "Warning"),
+            PrintState.Paused => ("Paused", "Warning"),
+            PrintState.Finished => ("Finished", "Accent"),
+            PrintState.Failed => ("Failed", "Danger"),
+            PrintState.Canceled => ("Canceled", "Muted"),
+            PrintState.Idle => ("Idle", "Muted"),
+            _ => ("Waiting", "Muted")
         };
         PrintStatus.Text = Text[stale ? "LastReport" : label];
-        StatusDot.Fill = PrintStatus.Foreground = stale ? Muted : emphasis;
+        StatusDot.Fill = PrintStatus.Foreground = ThemeBrush(stale ? "Muted" : emphasis);
+        PresentAlerts(data);
         JobName.Text = data?.Job ?? (data is null ? Text["WaitingForPrinter"] : "Bambu Lab P2S");
         JobName.ToolTip = data?.Job;
         PercentText.Text = data?.Progress?.ToString(Text.Culture) ?? "—";
@@ -51,6 +58,9 @@ public partial class PrinterPanel : UserControl
         PercentSymbol.Visibility = data?.Progress is null ? Visibility.Collapsed : Visibility.Visible;
         LayerText.Text = data is { Layer: { } layer, TotalLayers: { } total }
             ? Text.Format("Layer", layer, total) : "";
+        PhaseText.Text = data?.Phase is { } phase ? Text["Phase" + phase] : "";
+        PhaseText.Foreground = ThemeBrush(data?.NeedsAttention == true ? "Danger" : "Muted");
+        PhaseText.Visibility = !stale && PhaseText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var end = data?.EstimatedEnd?.ToLocalTime();
         FinishLabel.Text = Text[state == PrintState.Finished && end.HasValue ? "FinishedAt"
@@ -62,12 +72,28 @@ public partial class PrinterPanel : UserControl
                 : Duration((int)Math.Ceiling(simulation.TotalMinutes))
             : data?.RemainingMinutes is { } minutes ? Duration(minutes) : "—";
 
-        PresentTemperature(Nozzle, data?.Nozzle);
-        PresentTemperature(Bed, data?.Bed);
-        PresentTemperature(Chamber, data?.Chamber);
+        PresentTemperature(Nozzle, NozzleTarget, data?.Nozzle);
+        PresentTemperature(Bed, BedTarget, data?.Bed);
+        PresentTemperature(Chamber, ChamberTarget, data?.Chamber);
         if (selectedAms >= AvailableUnits) selectedAms = 0;
         PresentAms();
     }
+
+    internal void PresentActions(bool enabled, bool busy)
+    {
+        PrintActions.Visibility = enabled && current?.IsActive == true ? Visibility.Visible : Visibility.Collapsed;
+        bool paused = current?.State == PrintState.Paused;
+        PauseResumeLabel.Text = Text[paused ? "ResumePrint" : "PausePrint"];
+        PauseResumeIcon.Data = (Geometry)FindResource(paused ? "ResumeIcon" : "PauseIcon");
+        PauseResume.IsEnabled = !busy && current is { } state &&
+            PrinterCommands.CanApply(paused ? PrinterAction.Resume : PrinterAction.Pause, state);
+        StopPrint.IsEnabled = !busy && current is { } job && PrinterCommands.CanApply(PrinterAction.Stop, job);
+    }
+
+    private void PauseResume_Click(object sender, RoutedEventArgs e) =>
+        ActionRequested?.Invoke(current?.State == PrintState.Paused ? PrinterAction.Resume : PrinterAction.Pause);
+
+    private void StopPrint_Click(object sender, RoutedEventArgs e) => ActionRequested?.Invoke(PrinterAction.Stop);
 
     private int AvailableUnits => (current?.Ams.Count ?? 0) + (current?.ExternalSpool?.Loaded == true ? 1 : 0);
 
@@ -119,13 +145,29 @@ public partial class PrinterPanel : UserControl
         _ => Text.Format("HoursMinutes", minutes / 60, minutes % 60)
     };
 
-    private static void PresentTemperature(TextBlock label, Temperature? data)
+    private void PresentAlerts(PrinterSnapshot? data)
+    {
+        string? count = data?.AlertCount switch
+        {
+            1 => Text["OneAlert"],
+            > 1 => Text.Format("MultipleAlerts", data.AlertCount),
+            _ => null
+        };
+        string? error = data?.PrintError is { } code ? Text.Format("PrintError", code) : null;
+        AlertText.Text = count ?? error ?? "";
+        AlertBadge.ToolTip = count is not null && error is not null ? $"{count} · {error}" : count ?? error;
+        AlertBadge.Visibility = count is null && error is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static void PresentTemperature(TextBlock label, TextBlock targetLabel, Temperature? data)
     {
         label.Text = data is null ? "—" : Text.Format("Temperature", data.Current);
         label.ToolTip = data?.Target is { } target ? Text.Format("TemperatureTarget", target) : null;
+        targetLabel.Text = data?.Target is { } setpoint ? Text.Format("TemperatureTargetShort", setpoint) : "";
+        targetLabel.ToolTip = label.ToolTip;
     }
 
-    private static SlotView SlotCard(Spool spool)
+    private SlotView SlotCard(Spool spool)
     {
         var name = spool.Loaded ? spool.Material.Length > 0 ? spool.Material : Text["Filament"] : Text["EmptySlot"];
         var detail = new List<string> { Text.Format("Slot", spool.Slot + 1), name };
@@ -135,10 +177,10 @@ public partial class PrinterPanel : UserControl
         else if (spool.Loaded) detail.Add(Text["UnknownFilamentRemaining"]);
         if (spool.Active) detail.Add(Text["ActiveSpool"]);
         return new SlotView($"{spool.Slot + 1} {name}", string.Join(" · ", detail),
-            spool.Loaded && spool.Color is { } color ? FrozenBrush("#" + color) : EmptySlot,
-            spool.Active ? Amber : SlotBorder,
+            spool.Loaded && spool.Color is { } color ? FrozenBrush("#" + color) : ThemeBrush("SurfaceRaised"),
+            ThemeBrush(spool.Active ? "Accent" : "Line"),
             remaining is { } percent ? Text.Format("Percent", percent) : "—", remaining ?? 0,
-            remaining.HasValue ? White : Muted, spool.Active ? Amber : Stock,
+            ThemeBrush(remaining.HasValue ? "Ink" : "Muted"), ThemeBrush(spool.Active ? "Accent" : "FilamentMeter"),
             remaining.HasValue ? Visibility.Visible : Visibility.Hidden);
     }
 

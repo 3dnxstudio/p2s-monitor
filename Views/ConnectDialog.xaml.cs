@@ -17,6 +17,7 @@ public partial class ConnectDialog : Window
         PrinterAddress.Text = previous?.Address.ToString() ?? savedSettings?.Address ?? "";
         PrinterSerial.Text = previous?.Serial ?? savedSettings?.Serial ?? StudioProfile.SelectedSerial() ?? "";
         RememberCode.IsChecked = previous?.RememberCode == true || savedSettings?.GetRememberedCode() is not null;
+        AllowControl.IsChecked = previous?.AllowControl ?? true;
         Loaded += (_, _) => PrinterAddress.Focus();
     }
 
@@ -51,7 +52,7 @@ public partial class ConnectDialog : Window
             return;
         }
 
-        Settings = new PrinterSettings(address!, serial, code, RememberCode.IsChecked == true);
+        Settings = new PrinterSettings(address!, serial, code, RememberCode.IsChecked == true, AllowControl.IsChecked == true);
         AccessCode.Clear();
         DialogResult = true;
     }

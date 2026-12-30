@@ -9,12 +9,14 @@ using System.Text.RegularExpressions;
 
 namespace P2SMonitor.Connection;
 
-internal sealed class PrinterSettings(IPAddress address, string serial, string accessCode, bool rememberCode = false)
+internal sealed class PrinterSettings(IPAddress address, string serial, string accessCode, bool rememberCode = false,
+    bool allowControl = true)
 {
     public IPAddress Address { get; } = address;
     public string Serial { get; } = serial;
     public string AccessCode { get; } = accessCode;
     public bool RememberCode { get; } = rememberCode;
+    public bool AllowControl { get; } = allowControl;
 
     public static bool TryParseAddress(string text, out IPAddress? address)
     {

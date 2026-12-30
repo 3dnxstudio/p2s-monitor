@@ -21,6 +21,10 @@ internal sealed class PrinterMonitor(PrinterSettings settings)
     private const int MqttPort = 8883;
     private const int MaximumReportSize = 512 * 1024;
     private readonly string topic = $"device/{settings.Serial}/report";
+    private volatile PrinterCommands? commands;
+
+    public Task<CommandResult> SendAsync(PrinterAction action, PrinterSnapshot expected, CancellationToken stop) =>
+        commands?.SendAsync(action, expected, stop) ?? Task.FromResult(CommandResult.Unavailable);
 
     public async Task WatchAsync(Action<MonitorUpdate> update, CancellationToken stop)
     {
@@ -74,19 +78,35 @@ internal sealed class PrinterMonitor(PrinterSettings settings)
         using var client = factory.CreateMqttClient();
         var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var document = new PrinterReport();
+        PrinterCommands? controls = settings.AllowControl ? new(async (payload, cancellationToken) =>
+        {
+            var message = new MqttApplicationMessageBuilder()
+                .WithTopic($"device/{settings.Serial}/request")
+                .WithPayload(payload)
+                .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtMostOnce)
+                .Build();
+            return (await client.PublishAsync(message, cancellationToken).ConfigureAwait(false)).IsSuccess;
+        }) : null;
         client.DisconnectedAsync += _ =>
         {
+            controls?.Disconnect();
             disconnected.TrySetResult();
             return Task.CompletedTask;
         };
         client.ApplicationMessageReceivedAsync += message =>
         {
             var packet = message.ApplicationMessage;
-            if (packet.Topic == topic && packet.Payload.Length is > 0 and <= MaximumReportSize)
+            if (packet.Topic == topic && packet.Payload.Length is > 0 and <= MaximumReportSize
+                && !(settings.AllowControl && packet.Retain))
             {
                 var span = packet.Payload.IsSingleSegment ? packet.Payload.FirstSpan : packet.Payload.ToArray().AsSpan();
                 if (document.Apply(span, DateTimeOffset.Now) is { } snapshot)
+                {
+                    controls?.Observe(snapshot);
                     report(snapshot);
+                }
+                else
+                    controls?.ObserveReply(span);
             }
             return Task.CompletedTask;
         };
@@ -110,17 +130,19 @@ internal sealed class PrinterMonitor(PrinterSettings settings)
             if (connected.ResultCode != MqttClientConnectResultCode.Success)
                 throw new IOException("MQTT connection refused.");
 
-            // The monitor subscribes to the printer's report topic. It never publishes MQTT messages.
             var subscription = factory.CreateSubscribeOptionsBuilder().WithTopicFilter(topic).Build();
             var result = await client.SubscribeAsync(subscription, stop).ConfigureAwait(false);
             if (!result.Items.Any(item => item.ResultCode == MqttClientSubscribeResultCode.GrantedQoS0))
                 throw new InvalidAccessCodeException();
 
+            commands = controls;
             update(new MonitorUpdate(MonitorState.Listening));
             await disconnected.Task.WaitAsync(stop).ConfigureAwait(false);
         }
         finally
         {
+            commands = null;
+            controls?.Disconnect();
             if (client.IsConnected)
             {
                 using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(1));

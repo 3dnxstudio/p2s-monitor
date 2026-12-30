@@ -6,6 +6,8 @@ Application Windows pour surveiller une Bambu Lab P2S sur le réseau local. Elle
 
 ![Fenêtre de P2S Monitor en mode démo avec les couleurs des bobines et l’humidité de l’AMS](docs/demo.fr.png)
 
+[Aperçu de la vue Xeneon en 2 560 × 720](docs/xeneon.png)
+
 ## Utilisation
 
 Extraire le ZIP Windows x64 et lancer `P2SMonitor.exe`. Après une compilation locale, lancer `dist\win-x64\P2SMonitor.exe`. [Versions sur GitHub](https://github.com/3dnxstudio/p2s-monitor/releases)
@@ -16,11 +18,17 @@ L’adresse IP et le numéro de série de la dernière connexion confirmée sont
 
 - Le bouton de langue permet de passer à **Français** ou **English**. L’anglais est la langue initiale et le choix est mémorisé par compte Windows.
 - **F11** bascule le plein écran.
-- **Vue Xeneon** envoie le tableau de bord sur l’écran secondaire de 2 560 × 720 détecté.
+- **Vue Xeneon** envoie le tableau de bord sur l’écran secondaire de 2 560 × 720 détecté. Le cadre de la caméra épouse le format 16:9 du direct et l’AMS tient dans un bandeau sous l’impression.
 - **Échap** revient en mode fenêtré.
 - `--demo` démarre hors ligne avec une impression simulée à vitesse ×30. `--xeneon` sélectionne la vue dédiée.
 
-Le moniteur s’abonne aux rapports MQTT en lecture seule. La date de dernière lecture est visible sous la caméra. Le bloc AMS montre la couleur, le filament estimé restant pour chaque bobine et l’humidité relative lorsque ces valeurs sont publiées par la P2S. La bobine active est encadrée en orange. Un tiret indique une valeur indisponible.
+Le moniteur s’abonne aux rapports MQTT sur le réseau local. La date de dernière lecture est visible sous la caméra. Le bloc d’impression affiche la phase en cours, les températures cibles et les alertes disponibles. Le bloc AMS montre la couleur, le filament estimé restant pour chaque bobine et l’humidité relative lorsque ces valeurs sont publiées par la P2S. Un contour vert menthe repère la bobine active. Un tiret indique une valeur indisponible.
+
+**Événements** affiche les dernières transitions observées par l’application. Les événements réels sont enregistrés pour ce compte Windows. Cette fenêtre permet aussi d’activer les notifications Windows de fin d’impression et d’intervention pour la session.
+
+## Commandes locales
+
+Les commandes locales sont activées par défaut, y compris à la connexion automatique. La fenêtre de connexion permet de les désactiver pour la session. Les modes **LAN uniquement** et **Développeur** sur la P2S permettent le pilotage par une application tierce. La pause, la reprise, l’annulation de l’impression et l’éclairage demandent chacun une confirmation. Les commandes d’impression indiquent le nom de la pièce lorsqu’il est disponible. L’éclairage est disponible si la P2S en remonte l’état. Le résultat d’une commande est confirmé par le prochain état pertinent. Tu peux essayer les commandes hors ligne avec `--demo`. [Manuel P2S](https://csm.bblcdn.com/hub/9425242c00344b0e801b6179f9a243aa.pdf#page=69)
 
 ## Caméra locale
 
@@ -38,7 +46,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 Le résultat est un exécutable autonome Windows x64 pour la démo et la télémétrie. La lecture vidéo utilise le décodeur installé sur le PC.
 
-Un tag Git correspondant à la version de `P2SMonitor.csproj` lance les tests, puis publie le ZIP Windows et son empreinte SHA-256. Le ZIP contient les notices de licence de l’application et du runtime .NET. Pour fabriquer le même paquet en local, lancer `./scripts/New-Release.ps1 -Tag v0.2.5` avec la version courante du projet.
+Un tag Git correspondant à la version de `P2SMonitor.csproj` lance les tests, puis publie le ZIP Windows et son empreinte SHA-256. Le ZIP contient les notices de licence de l’application et du runtime .NET. Pour fabriquer le même paquet en local, lancer `./scripts/New-Release.ps1 -Tag v0.3.0` avec la version courante du projet.
 
 ## Structure et vérifications
 

@@ -6,9 +6,9 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="P2S Monitor" Icon="Assets/P2SMonitor.ico"
         Language="{Binding XmlLanguage, Source={x:Static loc:Localizer.Current}}"
-        Width="1010" Height="500" MinWidth="790" MinHeight="435"
+        Width="1020" Height="550" MinWidth="790" MinHeight="435"
         WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
-        Background="#101318" Foreground="#F6F4F2" FontFamily="Segoe UI"
+        Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" FontFamily="Segoe UI"
         UseLayoutRounding="True" PreviewKeyDown="Window_KeyDown" SizeChanged="Window_SizeChanged">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="5"
@@ -16,93 +16,34 @@
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <SolidColorBrush x:Key="Ink" Color="#F6F4F2" />
-        <SolidColorBrush x:Key="Muted" Color="#B0B5BF" />
-        <SolidColorBrush x:Key="Accent" Color="#FF935A" />
-        <SolidColorBrush x:Key="Line" Color="#2B3039" />
-        <BitmapImage x:Key="CameraRight" UriSource="Assets/camera-right.png" />
-        <BitmapImage x:Key="CameraLeft" UriSource="Assets/camera-left.png" />
-
-        <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource Muted}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="14" />
-        </Style>
-
-        <Style x:Key="ControlButton" TargetType="Button">
-            <Setter Property="Background" Value="#20252D" />
-            <Setter Property="Foreground" Value="{StaticResource Ink}" />
-            <Setter Property="BorderBrush" Value="#383E49" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="13,0" />
-            <Setter Property="Height" Value="36" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Surface" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              Margin="{TemplateBinding Padding}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#303744" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#394354" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FF935A" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <BitmapImage x:Key="CameraRight" UriSource="Assets/camera-mint-right.png" />
+        <BitmapImage x:Key="CameraLeft" UriSource="Assets/camera-mint-left.png" />
     </Window.Resources>
 
     <Viewbox Stretch="Uniform">
-        <Grid x:Name="Dashboard" Width="1010" Height="500" Background="#101318">
-            <Grid Margin="20,12,20,10">
+        <Grid x:Name="Dashboard" Width="1020" Height="550" Background="{StaticResource Canvas}">
+            <Grid Margin="22,13,22,10">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="47" />
+                    <RowDefinition Height="50" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="33" />
+                    <RowDefinition Height="30" />
                 </Grid.RowDefinitions>
 
-                <Grid Background="Transparent" Margin="0,0,0,8" MouseLeftButtonDown="Header_MouseLeftButtonDown">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="34" Height="34" Background="#392720" CornerRadius="8">
-                            <Path Data="M 4,3 H 18 Q 19,3 19,4 V 17 Q 19,18 18,18 H 4 Q 3,18 3,17 V 4 Q 3,3 4,3 M 6,7 H 16 M 11,7 V 11 M 9,11 H 13 L 11,14 Z M 7,15.5 H 15"
-                                  Stroke="{StaticResource Accent}" StrokeThickness="1.4"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                        </Border>
-                        <TextBlock Text="P2S Monitor" FontSize="23" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" Margin="10,0,0,1" />
-                        <Border Background="#282320" BorderBrush="#4B372A" BorderThickness="1"
-                                CornerRadius="5" Margin="12,0,0,0" Padding="8,4" VerticalAlignment="Center">
-                            <TextBlock x:Name="ModeLabel" Foreground="#FFB689"
-                                       FontSize="13" FontWeight="SemiBold" />
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button x:Name="ConnectButton" Style="{StaticResource ControlButton}"
-                                Margin="0,0,6,0" Click="Connect_Click" />
+                <DockPanel Background="Transparent" Margin="0,0,0,10"
+                           MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="ConnectButton" Style="{StaticResource PrimaryButton}"
+                                Margin="0,0,7,0" Click="Connect_Click" />
                         <Button x:Name="XeneonButton" Style="{StaticResource ControlButton}"
                                 Content="{Binding [XeneonView], Source={x:Static loc:Localizer.Current}}"
-                                Margin="0,0,6,0" Click="Xeneon_Click" Visibility="Collapsed" />
+                                Margin="0,0,7,0" Click="Xeneon_Click" Visibility="Collapsed" />
                         <Button x:Name="LanguageButton" Style="{StaticResource ControlButton}"
-                                Padding="9,0" Margin="0,0,6,0" Click="Language_Click"
+                                Padding="10,0" Margin="0,0,8,0" Click="Language_Click"
                                 ToolTip="{Binding [Language], Source={x:Static loc:Localizer.Current}}"
                                 AutomationProperties.Name="{Binding [Language], Source={x:Static loc:Localizer.Current}}">
                             <Button.ContextMenu>
-                                <ContextMenu Placement="Bottom">
+                                <ContextMenu Placement="Bottom" Background="{StaticResource SurfaceRaised}"
+                                             Foreground="{StaticResource Ink}" BorderBrush="{StaticResource Line}">
                                     <MenuItem x:Name="EnglishMenu" Header="English" Tag="en"
                                               IsCheckable="True" Click="SelectLanguage_Click" />
                                     <MenuItem x:Name="FrenchMenu" Header="Français" Tag="fr"
@@ -110,66 +51,91 @@
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <Button x:Name="FullscreenButton" Style="{StaticResource ControlButton}"
-                                Width="36" Padding="0" Click="Fullscreen_Click">
+                        <Button x:Name="FullscreenButton" Style="{StaticResource WindowButton}" Click="Fullscreen_Click">
                             <Path Data="M 1,5 V 1 H 5 M 9,1 H 13 V 5 M 13,9 V 13 H 9 M 5,13 H 1 V 9"
                                   Stroke="{StaticResource Muted}" StrokeThickness="1.5" />
                         </Button>
-                        <Button Style="{StaticResource ControlButton}" Width="36" Padding="0"
-                                Margin="6,0,0,0" Click="Minimize_Click"
+                        <Button Style="{StaticResource WindowButton}" Click="Minimize_Click"
                                 ToolTip="{Binding [Minimize], Source={x:Static loc:Localizer.Current}}"
                                 AutomationProperties.Name="{Binding [Minimize], Source={x:Static loc:Localizer.Current}}">
                             <Path Data="M 1,1 H 12" Stroke="{StaticResource Muted}" StrokeThickness="1.5"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                         </Button>
-                        <Button Style="{StaticResource ControlButton}" Width="36" Padding="0"
-                                Margin="6,0,0,0" Click="Close_Click"
+                        <Button Style="{StaticResource WindowButton}" Click="Close_Click"
                                 ToolTip="{Binding [Close], Source={x:Static loc:Localizer.Current}}"
                                 AutomationProperties.Name="{Binding [Close], Source={x:Static loc:Localizer.Current}}">
                             <Path Data="M 1,1 L 11,11 M 11,1 L 1,11" Stroke="{StaticResource Muted}"
                                   StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                         </Button>
                     </StackPanel>
-                </Grid>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="Assets/P2SMonitor.png" Width="38" Height="38"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="P2S Monitor" FontSize="23" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="10,0,0,1" />
+                        <Border Background="{StaticResource SurfaceRaised}" BorderBrush="{StaticResource Line}"
+                                BorderThickness="1" CornerRadius="10" Margin="13,0,0,0" Padding="9,3"
+                                VerticalAlignment="Center">
+                            <TextBlock x:Name="ModeLabel" Style="{StaticResource Label}" />
+                        </Border>
+                    </StackPanel>
+                </DockPanel>
 
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition x:Name="CameraColumn" Width="1.15*" />
+                        <ColumnDefinition x:Name="CameraColumn" Width="*" />
                         <ColumnDefinition Width="14" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Background="#151920" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="11">
+                    <Border x:Name="CameraPanel" Style="{StaticResource Panel}" Padding="5"
+                            SizeChanged="CameraPanel_SizeChanged">
                         <Grid>
+                            <Border Background="{StaticResource CameraMatte}" CornerRadius="10" />
                             <Rectangle RadiusX="10" RadiusY="10">
                                 <Rectangle.Fill>
                                     <ImageBrush x:Name="CameraView" Stretch="UniformToFill"
                                                 ImageSource="{StaticResource CameraRight}" />
                                 </Rectangle.Fill>
                             </Rectangle>
-                            <Border HorizontalAlignment="Left" VerticalAlignment="Top"
-                                    Background="#EA1A1D22" BorderBrush="#64747E8B" BorderThickness="1"
-                                    CornerRadius="6" Padding="9,5" Margin="12">
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="11"
+                                    Background="#D90B141A" CornerRadius="6" Padding="8,4">
                                 <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}"
-                                             Margin="0,0,6,0" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="CameraBadge" FontSize="13" FontWeight="SemiBold" />
+                                    <Path Data="M 2,3 H 13 V 12 H 2 Z M 13,6 L 18,3 V 12 L 13,9"
+                                          Stroke="{StaticResource Muted}" StrokeThickness="1.3"
+                                          StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="CameraBadge" FontSize="13" FontWeight="SemiBold"
+                                               Margin="7,0,0,0" VerticalAlignment="Center" />
+                                    <Ellipse x:Name="CameraLiveDot" Width="6" Height="6" Fill="{StaticResource Accent}"
+                                             Margin="7,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
                                 </StackPanel>
                             </Border>
-                            <Button x:Name="CameraButton" Style="{StaticResource ControlButton}"
-                                    Margin="12" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                    Click="Camera_Click" Visibility="Collapsed" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="11">
+                                <Button x:Name="LightButton" Style="{StaticResource ControlButton}"
+                                        Width="30" Padding="0" Height="28" Margin="0,0,6,0"
+                                        Background="#E00B141A" Click="Light_Click" Visibility="Collapsed">
+                                    <Path x:Name="LightIcon" Data="M 4,11 L 10,11 M 6,14 H 8 M 4,9 V 8 C 1,5 3,1 7,1 C 11,1 13,5 10,8 V 9"
+                                          Stroke="{StaticResource Muted}" StrokeThickness="1.4"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Button>
+                                <Button x:Name="CameraButton" Style="{StaticResource ControlButton}"
+                                        Height="28" Background="#E00B141A" Click="Camera_Click" Visibility="Collapsed" />
+                            </StackPanel>
                             <Border x:Name="CameraNotice" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    Margin="24,48,24,16" MaxWidth="310" Visibility="Collapsed">
+                                    Margin="24,16" MaxWidth="310" Visibility="Collapsed">
                                 <StackPanel>
-                                    <Path Data="M 3,5 H 18 V 16 H 3 Z M 18,8 L 24,5 V 16 L 18,13 Z"
-                                          Stroke="#8D99A9" StrokeThickness="1.4"
-                                          HorizontalAlignment="Center" Margin="0,0,0,10" />
-                                    <TextBlock x:Name="CameraMessage" Foreground="#B0B5BF" FontSize="15"
+                                    <Border Width="46" Height="46" CornerRadius="13"
+                                            Background="{StaticResource SurfaceRaised}" Margin="0,0,0,12">
+                                        <Path Data="M 2,3 H 13 V 12 H 2 Z M 13,6 L 18,3 V 12 L 13,9"
+                                              Stroke="{StaticResource Accent}" StrokeThickness="1.3"
+                                              StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock x:Name="CameraMessage" Foreground="{StaticResource Muted}" FontSize="15"
                                                TextAlignment="Center" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                             <Border x:Name="CameraClock" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                    Background="#EA1A1D22" CornerRadius="6" Padding="9,4" Margin="12">
+                                    Background="#E509141A" CornerRadius="6" Padding="9,4" Margin="11">
                                 <TextBlock x:Name="CameraTime" FontFamily="Consolas" FontSize="14" />
                             </Border>
                         </Grid>
@@ -177,9 +143,21 @@
                     <views:PrinterPanel x:Name="PrintPanel" Grid.Column="2" />
                 </Grid>
 
-                <TextBlock Grid.Row="2" x:Name="ActivityText" VerticalAlignment="Center"
-                           Style="{StaticResource Label}" FontSize="13" TextTrimming="CharacterEllipsis"
-                           Margin="1,6,0,0" />
+                <Grid Grid.Row="2" Margin="2,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Path Data="M 1,6 H 4 L 7,1 L 11,11 L 14,6 H 17" Stroke="{StaticResource Muted}"
+                          StrokeThickness="1.3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1" x:Name="ActivityText" VerticalAlignment="Center"
+                               Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="2" Style="{StaticResource ControlButton}" Height="24" FontSize="13"
+                            Margin="10,0,0,0" Content="{Binding [PrintHistory], Source={x:Static loc:Localizer.Current}}"
+                            Click="History_Click" />
+                </Grid>
             </Grid>
         </Grid>
     </Viewbox>

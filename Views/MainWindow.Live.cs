@@ -20,6 +20,7 @@ public partial class MainWindow
     private bool changingMode;
     private CancellationTokenSource? telemetryStop;
     private Task? telemetryTask;
+    private PrinterMonitor? printerMonitor;
     private CancellationTokenSource? cameraStop;
     private Task? cameraTask;
     private WriteableBitmap? liveBitmap;
@@ -63,6 +64,7 @@ public partial class MainWindow
     {
         changingMode = true;
         ConnectButton.IsEnabled = CameraButton.IsEnabled = false;
+        RefreshActionButtons();
         try
         {
             await StopLiveAsync();
@@ -71,32 +73,35 @@ public partial class MainWindow
             lastSettings = settings;
             demo.Stop();
             lastSnapshot = null;
+            commandStatus = null;
             telemetryStale = false;
             incompleteProfile = false;
             monitorUpdate = new MonitorUpdate(MonitorState.Connecting);
-            CameraView.Stretch = Stretch.Uniform;
             CameraButton.Visibility = Visibility.Visible;
             CameraClock.Visibility = Visibility.Collapsed;
 
             var source = new CancellationTokenSource();
+            var monitor = new PrinterMonitor(settings);
             telemetryStop = source;
+            printerMonitor = monitor;
             SetCameraStage(CameraStage.Idle);
             RefreshLanguage();
-            telemetryTask = Task.Run(() => ReceiveTelemetryAsync(settings, source));
+            telemetryTask = Task.Run(() => ReceiveTelemetryAsync(monitor, settings, source));
         }
         finally
         {
             changingMode = false;
             ConnectButton.IsEnabled = CameraButton.IsEnabled = true;
+            RefreshActionButtons();
         }
     }
 
-    private async Task ReceiveTelemetryAsync(PrinterSettings settings, CancellationTokenSource source)
+    private async Task ReceiveTelemetryAsync(PrinterMonitor monitor, PrinterSettings settings, CancellationTokenSource source)
     {
         bool saved = false;
         try
         {
-            await new PrinterMonitor(settings).WatchAsync(update =>
+            await monitor.WatchAsync(update =>
             {
                 if (!saved && update.Snapshot is not null)
                 {
@@ -128,15 +133,18 @@ public partial class MainWindow
             lastSnapshot = snapshot;
             telemetryStale = false;
             PrintPanel.Render(snapshot);
+            ObserveLiveEvent(snapshot);
 
             if (cameraStage == CameraStage.Idle) RefreshCameraText();
         }
-        else if (update.State is MonitorState.Reconnecting or MonitorState.Unavailable)
+        else if (update.State is MonitorState.Connecting or MonitorState.Reconnecting or MonitorState.Unavailable)
         {
+            journal.StartObservation();
             telemetryStale = true;
             PrintPanel.Render(lastSnapshot, stale: lastSnapshot is not null);
         }
         RefreshActivity();
+        RefreshActionButtons();
     }
 
     private void RefreshActivity()
@@ -157,7 +165,7 @@ public partial class MainWindow
             _ when telemetryStale => Text.Format("StaleActivity", ReportTime(snapshot)),
             _ => LiveActivity(snapshot)
         };
-        SetActivity(activity);
+        SetActivity(commandStatus is { } status ? $"{Text[status]} · {activity}" : activity);
     }
 
     private static string ReportTime(PrinterSnapshot snapshot) =>
@@ -176,9 +184,6 @@ public partial class MainWindow
             }]);
         if (snapshot.CoolingFan is { } fan) bits.Add(Text.Format("CoolingFan", fan));
         if (snapshot.Wifi is { } wifi) bits.Add($"Wi-Fi {wifi}");
-        if (snapshot.AlertCount == 1) bits.Add(Text["OneAlert"]);
-        if (snapshot.AlertCount > 1) bits.Add(Text.Format("MultipleAlerts", snapshot.AlertCount));
-        if (snapshot.PrintError is { } error) bits.Add(Text.Format("PrintError", error));
         return string.Join(" · ", bits);
     }
 
@@ -200,6 +205,7 @@ public partial class MainWindow
         }
         telemetryTask = null;
         telemetryStop = null;
+        printerMonitor = null;
         source.Dispose();
     }
 
@@ -270,6 +276,8 @@ public partial class MainWindow
     {
         cameraStage = stage;
         cameraIssue = issue;
+        CameraView.Stretch = Stretch.Uniform;
+        CameraView.Opacity = 1;
         if (stage != CameraStage.Playing)
         {
             liveBitmap = null;
@@ -282,6 +290,7 @@ public partial class MainWindow
     private void RefreshCameraText()
     {
         CameraBadge.Text = Text[cameraStage == CameraStage.Playing ? "LiveCamera" : "Camera"];
+        CameraLiveDot.Visibility = cameraStage == CameraStage.Playing ? Visibility.Visible : Visibility.Collapsed;
         CameraButton.Content = Text[cameraStage switch
         {
             CameraStage.Opening or CameraStage.Playing => "CloseStream",
