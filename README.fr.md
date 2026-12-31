@@ -32,7 +32,7 @@ Les commandes locales sont activées par défaut, y compris à la connexion auto
 
 ## Caméra locale
 
-L’option **LAN Only Liveview** de la P2S doit être activée pour que l’imprimante expose le flux. Dans l’application, **Ouvrir le flux** lance une seule session RTSPS et **Fermer le flux** la termine. La caméra et la télémétrie ont des connexions indépendantes.
+L’option **LAN Only Liveview** de la P2S doit être activée pour que l’imprimante expose le flux. Dans l’application, **Ouvrir le flux** lance une seule session RTSPS et **Fermer le flux** la termine. La vidéo suit la cadence du flux jusqu’à 30 i/s. La caméra et la télémétrie ont des connexions indépendantes.
 
 Le décodage H.264 ou H.265 utilise un `ffmpeg.exe` à côté de P2S Monitor ou dans le PATH. La variable `P2S_MONITOR_FFMPEG` permet de désigner un exécutable précis. Si aucune de ces options n’est renseignée, l’application peut réutiliser le décodeur installé dans le dossier `cameratools` de Bambu Studio. Le décodeur reçoit uniquement des données vidéo via un tube local. [Téléchargements FFmpeg pour Windows](https://ffmpeg.org/download.html#build-windows)
 
@@ -46,7 +46,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 Le résultat est un exécutable autonome Windows x64 pour la démo et la télémétrie. La lecture vidéo utilise le décodeur installé sur le PC.
 
-Un tag Git correspondant à la version de `P2SMonitor.csproj` lance les tests, puis publie le ZIP Windows et son empreinte SHA-256. Le ZIP contient les notices de licence de l’application et du runtime .NET. Pour fabriquer le même paquet en local, lancer `./scripts/New-Release.ps1 -Tag v0.3.0` avec la version courante du projet.
+Un tag Git correspondant à la version de `P2SMonitor.csproj` lance les tests, puis publie le ZIP Windows et son empreinte SHA-256. Le ZIP contient les notices de licence de l’application et du runtime .NET. Pour fabriquer le même paquet en local, lancer `./scripts/New-Release.ps1 -Tag v0.3.1` avec la version courante du projet.
 
 Le lancement manuel de **Windows checks** permet de choisir un autre exécuteur Windows. **Windows release** peut aussi être relancé avec un tag existant. Pour une version publique, l’option **Verify the assets of a published release** vérifie l’empreinte du ZIP sur un exécuteur Ubuntu.
 

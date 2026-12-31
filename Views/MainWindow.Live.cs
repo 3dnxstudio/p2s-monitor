@@ -241,23 +241,39 @@ public partial class MainWindow
         try
         {
             var camera = new LiveCamera(settings);
-            await Task.Run(() => camera.WatchAsync((pixels, stop) => Dispatcher.InvokeAsync(() =>
+            var latestFrame = new LatestCameraFrame(LiveCamera.Stride * LiveCamera.Height);
+            await Task.Run(() => camera.WatchAsync((pixels, stop) =>
             {
-                if (!ReferenceEquals(cameraStop, source) || stop.IsCancellationRequested) return;
-                if (liveBitmap is null)
-                {
-                    liveBitmap = new WriteableBitmap(LiveCamera.Width, LiveCamera.Height, 96, 96, PixelFormats.Bgra32, null);
-                    CameraView.ImageSource = liveBitmap;
-                    SetCameraStage(CameraStage.Playing);
-                }
-                liveBitmap.WritePixels(new Int32Rect(0, 0, LiveCamera.Width, LiveCamera.Height),
-                    pixels, LiveCamera.Stride, 0);
-            }, DispatcherPriority.Background, stop).Task, source.Token));
+                if (latestFrame.Offer(pixels))
+                    _ = Dispatcher.InvokeAsync(() => PresentCameraFrame(latestFrame, source, stop),
+                        DispatcherPriority.Render, stop);
+                return Task.CompletedTask;
+            }, source.Token));
             if (!source.IsCancellationRequested) SetCameraStage(CameraStage.Failed, CameraIssue.Closed);
         }
         catch (Exception) when (source.IsCancellationRequested) { }
         catch (CameraDisplayException error) { SetCameraStage(CameraStage.Failed, error.Issue); }
         catch (Exception) { SetCameraStage(CameraStage.Failed, CameraIssue.Unavailable); }
+    }
+
+    private void PresentCameraFrame(LatestCameraFrame frame, CancellationTokenSource source, CancellationToken stop)
+    {
+        if (!ReferenceEquals(cameraStop, source) || stop.IsCancellationRequested) return;
+        byte[] pixels = frame.Take();
+        if (liveBitmap is null)
+        {
+            liveBitmap = new WriteableBitmap(LiveCamera.Width, LiveCamera.Height, 96, 96, PixelFormats.Bgra32, null);
+            CameraView.ImageSource = liveBitmap;
+            SetCameraStage(CameraStage.Playing);
+        }
+
+        if (!liveBitmap.TryLock(new Duration(TimeSpan.Zero))) return;
+        try
+        {
+            liveBitmap.WritePixels(new Int32Rect(0, 0, LiveCamera.Width, LiveCamera.Height),
+                pixels, LiveCamera.Stride, 0);
+        }
+        finally { liveBitmap.Unlock(); }
     }
 
     private async Task StopCameraAsync()

@@ -18,6 +18,7 @@ internal sealed class LiveCamera(PrinterSettings settings)
     public const int Width = 960;
     public const int Height = 540;
     public const int Stride = Width * 4;
+    private const int MaximumFrameRate = 30;
 
     public async Task WatchAsync(Func<byte[], CancellationToken, Task> display, CancellationToken stop)
     {
@@ -116,7 +117,7 @@ internal sealed class LiveCamera(PrinterSettings settings)
             "-probesize", "32", "-analyzeduration", "0", "-f",
             first.Format.Codec == VideoCodec.H264 ? "h264" : "hevc",
             "-i", "pipe:0", "-an", "-filter_threads", "1",
-            "-vf", $"fps=10,scale={Width}:{Height}:force_original_aspect_ratio=decrease,pad={Width}:{Height}:(ow-iw)/2:(oh-ih)/2",
+            "-vf", $"fps='min(source_fps,{MaximumFrameRate})',scale={Width}:{Height}:force_original_aspect_ratio=decrease,pad={Width}:{Height}:(ow-iw)/2:(oh-ih)/2",
             "-pix_fmt", "bgra", "-f", "rawvideo", "pipe:1"
         })
             info.ArgumentList.Add(argument);

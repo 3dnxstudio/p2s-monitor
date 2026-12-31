@@ -16,11 +16,12 @@ CheckReports();
 Console.WriteLine("OK: telemetry, partial updates, estimated finish, temperatures, and AMS.");
 CheckPrintEvents();
 await CheckCommandsAsync();
+CheckCameraFrames();
 
 if (args is ["--decoder", var executable])
 {
-    await CheckDecoderAsync(executable);
-    Console.WriteLine("OK: H.264 decoding and camera frames.");
+    foreach (var (sourceRate, expectedFrames) in new[] { (15, 15), (30, 30), (60, 30) })
+        await CheckDecoderAsync(executable, sourceRate, expectedFrames);
 }
 else if (args is ["--live", var address])
 {
@@ -211,7 +212,24 @@ static async Task CheckCommandsAsync()
     Console.WriteLine("OK: local control payloads, fresh job checks, telemetry confirmations, and single-send behavior.");
 }
 
-static async Task CheckDecoderAsync(string executable)
+static void CheckCameraFrames()
+{
+    var camera = new LatestCameraFrame(1);
+    byte[] decoderBuffer = [1];
+    Require(camera.Offer(decoderBuffer), "first frame schedules a render");
+    decoderBuffer[0] = 2;
+    Require(!camera.Offer(decoderBuffer), "a busy UI keeps a single render queued");
+    byte[] rendered = camera.Take();
+    Require(rendered[0] == 2, "the next render takes the latest frame");
+
+    decoderBuffer[0] = 3;
+    Require(camera.Offer(decoderBuffer) && rendered[0] == 2, "decoding does not overwrite the buffer being displayed");
+    decoderBuffer[0] = 4;
+    Require(!camera.Offer(decoderBuffer) && camera.Take()[0] == 4, "queue draining stays current after a delay");
+    Console.WriteLine("OK: camera frame coalescing while the UI is busy.");
+}
+
+static async Task CheckDecoderAsync(string executable, int sourceRate, int expectedFrames)
 {
     var info = new ProcessStartInfo(Path.GetFullPath(executable))
     {
@@ -219,7 +237,7 @@ static async Task CheckDecoderAsync(string executable)
     };
     foreach (var argument in new[]
     {
-        "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=15",
+        "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", $"testsrc2=size=320x180:rate={sourceRate}",
         "-c:v", "libx264", "-threads", "1", "-tune", "zerolatency", "-t", "1", "-f", "h264", "pipe:1"
     })
         info.ArgumentList.Add(argument);
@@ -246,7 +264,8 @@ static async Task CheckDecoderAsync(string executable)
         pictures++;
         return Task.CompletedTask;
     }, deadline.Token);
-    Require(pictures >= 2, "decoded frames");
+    Require(pictures == expectedFrames, $"{sourceRate} fps input should yield {expectedFrames} frames, got {pictures}");
+    Console.WriteLine($"OK: H.264 camera decoding at {sourceRate} fps yields {pictures} frames.");
 }
 
 static List<byte[]> SplitAnnexB(byte[] bytes)

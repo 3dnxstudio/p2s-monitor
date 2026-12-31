@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>P2SMonitor</RootNamespace>
     <AssemblyName>P2SMonitor</AssemblyName>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <NeutralLanguage>en-US</NeutralLanguage>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/P2SMonitor.ico</ApplicationIcon>

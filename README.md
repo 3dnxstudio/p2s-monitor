@@ -31,7 +31,7 @@ Local controls are enabled by default, including on automatic connection. The co
 
 ## Local camera
 
-Enable **LAN Only Liveview** on the P2S to expose its RTSPS camera stream. In the app, **Open stream** starts the camera session and **Close stream** ends it. Camera and telemetry use separate connections.
+Enable **LAN Only Liveview** on the P2S to expose its RTSPS camera stream. In the app, **Open stream** starts the camera session and **Close stream** ends it. Live playback follows the source frame rate up to 30 fps. Camera and telemetry use separate connections.
 
 For H.264 and H.265 playback, place `ffmpeg.exe` next to P2S Monitor or add it to your PATH. Set `P2S_MONITOR_FFMPEG` to an absolute executable path to choose a specific decoder. The app can also reuse the decoder in Bambu Studio’s `cameratools` folder. FFmpeg receives video data over a local pipe. [FFmpeg downloads for Windows](https://ffmpeg.org/download.html#build-windows)
 
@@ -47,7 +47,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 The first check covers localization and telemetry using synthetic data. The optional decoder check exercises H.264 playback using the specified executable. The last command builds the portable Windows x64 app. Install FFmpeg separately for camera playback.
 
-A Git tag matching the version in `P2SMonitor.csproj` triggers the release workflow. The workflow runs the checks, creates the Windows ZIP with the application and .NET runtime license notices, and publishes it alongside its SHA-256 checksum. To build the same package locally, run `./scripts/New-Release.ps1 -Tag v0.3.0`, using the project’s current version.
+A Git tag matching the version in `P2SMonitor.csproj` triggers the release workflow. The workflow runs the checks, creates the Windows ZIP with the application and .NET runtime license notices, and publishes it alongside its SHA-256 checksum. To build the same package locally, run `./scripts/New-Release.ps1 -Tag v0.3.1`, using the project’s current version.
 
 Run **Windows checks** manually to select a different Windows runner. Run **Windows release** manually with an existing tag to rebuild it. For a published tag, select **Verify the assets of a published release** to compare the ZIP’s SHA-256 against its published checksum on an Ubuntu runner.
 
